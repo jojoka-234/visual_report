@@ -33,7 +33,6 @@ truth (lesion annotations, not TotalSegmentator labels).
 | Grounding | GT findings localized (detection recall) | **55%** (52 / 95) |
 | Grounding | mean Dice, all GT findings (missed = 0) | 0.15 |
 | Grounding | mean Dice, localized findings | 0.29 |
-| Focal lesions | localized | 48% (29 / 61) |
 | Focal lesions | mean Dice, localized | **0.39** (up to 0.87 on the best case) |
 
 **Where it stands:** an early proof of concept, not reliable yet. Nearly half of
