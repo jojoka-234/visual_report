@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Visual Report</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c2230; --line: #2d333b;
+    --text: #e6edf3; --muted: #8b949e; --accent: #4493f8; --accent2: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.55 -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; }
+  #app { display: grid; grid-template-columns: 460px 1fr; height: 100vh; }
+  #side { border-right: 1px solid var(--line); background: var(--panel);
+    display: flex; flex-direction: column; min-height: 0; }
+  header { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  input[type=file] { width: 100%; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px; font: inherit; font-size: 12px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+  button#go { background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+    padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; flex: 1; }
+  button#go:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 9px 12px; font: inherit; font-weight: 500; cursor: pointer; }
+  button.secondary:hover { border-color: var(--accent); }
+  button.secondary:disabled { opacity: .5; cursor: default; }
+  .demos { display: flex; flex-direction: column; gap: 6px; }
+  .demo-btn { text-align: left; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 10px; font: inherit; font-weight: 500; cursor: pointer; }
+  .demo-btn:hover { border-color: var(--accent); }
+  .demo-btn.sel { border-color: var(--accent); background: #1b2b45; }
+  .demo-btn:disabled { opacity: .5; cursor: default; }
+  /* example button: title, then a row of status chips below it */
+  #demos .demo-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+  .ex-ttl { min-width: 0; }
+  .ex-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ex-tag { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .ex-tag.good { background: #16351f; color: #58d977; border: 1px solid #2ea043; }   /* green = grounds well */
+  .ex-tag.bad  { background: #3a1a1a; color: #f08a8a; border: 1px solid #a33; }       /* red = fails vs GT */
+  .ex-tag.ready { background: #1b2b45; color: #9cc2ff; border: 1px solid #30507f; }   /* blue = cached/instant */
+  .ex-tag.needs { background: #3a2f12; color: #e3b341; border: 1px solid #9e7a1b; }   /* amber = not run yet */
+  /* legend explaining the good/bad tags, shown above the example list */
+  .ex-legend { font-size: 11px; color: var(--muted); line-height: 1.6; margin: 2px 0 10px;
+    padding: 8px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; }
+  .ex-legend .ex-tag { margin: 0 2px; vertical-align: middle; }
+  .or { text-align: center; color: var(--muted); font-size: 11px; margin: 10px 0 2px; }
+  .run-meta { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+  #runs:empty::after { content: "none yet — analyse a case first"; color: var(--muted); font-size: 11px; }
+  #status { font-size: 12px; color: var(--muted); padding: 8px 16px; white-space: pre-wrap;
+    border-bottom: 1px solid var(--line); min-height: 20px; }
+  /* ---- two swappable left-column views: upload vs. report ---- */
+  #report-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #report-view[hidden] { display: none; }
+  .report-topbar { display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+    border-bottom: 1px solid var(--line); }
+  #back { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  #back:hover { border-color: var(--accent); }
+  .report-topbar .ttl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  #report-body { flex: 1; overflow-y: auto; padding: 4px 12px 16px; }
+  .empty-report { color: var(--muted); font-size: 12px; padding: 10px; }
+  .rsec-head { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent);
+    margin: 14px 0 4px; font-weight: 600; }
+  .sentence { display: flex; gap: 9px; padding: 6px 9px; border-radius: 7px; align-items: flex-start;
+    border: 1px solid transparent; }
+  .sentence.loc { cursor: pointer; }
+  .sentence.loc:hover, .sentence.active { background: var(--panel2); border-color: var(--line); }
+  .sentence.active { border-color: var(--accent); }
+  .sentence.skip { color: var(--muted); }
+  .sentence.pending { color: #b0863a; }
+  .sentence.skip, .sentence.pending { cursor: help; }
+  .sentence.skip:hover, .sentence.pending:hover { background: var(--panel2); border-color: var(--line); }
+  /* The reason is hidden until you hover the greyed sentence, then it reveals. */
+  .skip-reason { display: none; font-size: 10px; font-style: italic; color: #6e7681; margin-top: 2px; }
+  .sentence:hover .skip-reason { display: block; }
+  .sentence.pending .skip-reason { color: #b0863a; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; margin-top: 4px; flex: 0 0 auto;
+    border: 1px solid rgba(255,255,255,.25); }
+  .swatch.none { background: transparent !important; border-color: transparent; }
+  /* A localizable finding we attempted but couldn't place: an amber "!" marker, row NOT greyed. */
+  .warn-icon { width: 15px; height: 15px; border-radius: 50%; margin-top: 3px; flex: 0 0 auto;
+    background: #3a2f12; color: #e3b341; border: 1px solid #9e7a1b;
+    font-size: 11px; font-weight: 800; line-height: 14px; text-align: center; }
+  .sentence.notfound { color: var(--text); cursor: help; }
+  .sentence.notfound:hover { background: var(--panel2); border-color: var(--line); }
+  #main { position: relative; min-width: 0; background: #000; }
+  #gl { width: 100%; height: 100%; display: block; }
+  #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 13px; text-align: center; pointer-events: none; padding: 24px; }
+  .loading-note { display: flex; align-items: center; gap: 14px; max-width: 420px; text-align: left; }
+  .loading-note b { color: var(--text); }
+  .loading-note .spin { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #viewctl { position: absolute; top: 12px; right: 12px; display: flex; gap: 0; z-index: 5;
+    border: 1px solid var(--line); border-radius: 7px; overflow: hidden; background: rgba(13,17,23,.7); }
+  .modebtn { background: transparent; color: var(--muted); border: 0; padding: 6px 12px;
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .modebtn.sel { background: var(--accent); color: #fff; }
+  .modebtn.gt { border-left: 1px solid var(--line); }
+  .modebtn.gt.sel { background: var(--accent2); color: #fff; }
+  .modebtn:not(.sel):hover { color: var(--text); }
+  /* GT validation: per-sentence Dice badge + the run-level summary banner. */
+  .dice { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px; margin-left: 6px;
+    white-space: nowrap; vertical-align: middle; }
+  .dice.hi { background: #16351f; color: #58d977; border: 1px solid #2ea043; }
+  .dice.mid { background: #3a2f12; color: #e3b341; border: 1px solid #9e7a1b; }
+  .dice.lo { background: #3a1a1a; color: #f08a8a; border: 1px solid #a33; }
+  .dice.miss { background: #2a2a2a; color: #b0b0b0; border: 1px solid #555; }
+  .dice.dup { background: #22304a; color: #9cc2ff; border: 1px solid #30507f; }
+  /* A duplicate sentence links to the original's segmentation, shown a touch muted. */
+  .sentence.dup { opacity: .9; }
+  .sentence.dup > span { font-style: italic; }
+  #gt-summary { margin: 2px 16px 0; padding: 7px 10px; border: 1px solid var(--accent2);
+    border-radius: 7px; background: #11261a; font-size: 12px; color: var(--text); }
+  #gt-summary b { color: var(--accent2); }
+  #gt-summary .sub { color: var(--muted); font-size: 11px; }
+  /* ---- "Load example or old case" popup ---- */
+  #browse-modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #browse-modal[hidden] { display: none; }
+  .modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    width: min(540px, 94vw); max-height: 82vh; overflow-y: auto; padding: 16px 18px 20px; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .modal-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  #browse-close { background: transparent; color: var(--muted); border: 0; font-size: 22px;
+    line-height: 1; cursor: pointer; padding: 2px 6px; }
+  #browse-close:hover { color: var(--text); }
+  .modal-card label { margin-top: 14px; }
+  /* ---- demo banner: only shown on the public read-only (no-GPU) deployment ---- */
+  #demo-banner { position: fixed; top: 0; left: 0; right: 0; min-height: 34px; z-index: 100;
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    background: #3a2f12; color: #e3b341; border-bottom: 1px solid #9e7a1b;
+    font-size: 12px; font-weight: 600; padding: 6px 14px; text-align: center; }
+  #demo-banner a { color: #ffd97a; text-decoration: underline; }
+  #demo-banner[hidden] { display: none; }
+  body.demo #app { height: calc(100vh - 46px); margin-top: 46px; }
+</style>
+</head>
+<body>
+<div id="demo-banner" hidden></div>
+<div id="app">
+  <aside id="side">
+    <header>
+      <h1>Visual Report</h1>
+      <p>Hover a report sentence — its region lights up and the view jumps to it.</p>
+    </header>
+
+    <!-- UPLOAD VIEW: upload a case, or open the popup to load an example / old case -->
+    <div id="upload-view" class="section">
+      <label>Image volume (.nii.gz)</label>
+      <input id="ct-file" type="file" accept=".nii,.nii.gz,.nrrd,.mha" />
+      <label>Report file (.txt or .json)</label>
+      <input id="report-file" type="file" accept=".txt,.json,application/json,text/plain" />
+      <div class="btn-row">
+        <button id="go">Analyze</button>
+        <button id="open-browse" class="secondary">Load example</button>
+      </div>
+      <div id="upload-msg" class="or" hidden></div>
+    </div>
+
+    <!-- REPORT VIEW: shown while/after analysing or when a case is loaded (image stays put) -->
+    <div id="report-view" hidden>
+      <div class="report-topbar">
+        <button id="back" title="Back to upload">← Back</button>
+        <span class="ttl">Report</span>
+      </div>
+      <div id="status"></div>
+      <div id="gt-summary" hidden></div>
+      <div id="report-body"></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <canvas id="gl"></canvas>
+    <div id="viewctl" hidden>
+      <button id="mode-seg" class="modebtn sel" title="Filled segmentation">Mask</button>
+      <button id="mode-box" class="modebtn" title="Bounding boxes — see underneath">Box</button>
+      <button id="mode-gt" class="modebtn gt" title="Overlay ground truth (green)" hidden>GT</button>
+    </div>
+    <div id="empty">The scan and its highlighted findings appear here after analysis.</div>
+  </main>
+</div>
+
+<!-- Popup: examples (run the pipeline) + recent cases (reload instantly) -->
+<div id="browse-modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Load an example</h2>
+      <button id="browse-close" title="Close">×</button>
+    </div>
+    <label>Examples — click to load</label>
+    <div class="ex-legend">
+      <span class="ex-tag good">✓ good example</span> the app grounds the report well — its regions overlap the
+      radiologist's ground-truth lesions.
+      <span class="ex-tag bad">✗ bad example</span> the app struggles here — it misses a finding or
+      over-segments (e.g. diffuse / bilateral findings), so it diverges from the ground truth.
+    </div>
+    <div id="demos" class="demos"></div>
+  </div>
+</div>
+
+<script type="module" src="./app.js?rev=2"></script>
+</body>
+</html>

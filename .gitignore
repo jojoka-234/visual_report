@@ -1,0 +1,32 @@
+# ---- data: never upload (patient volumes, cached runs, example cases) ----
+jobs/
+demos/
+demos_disabled/
+*.nii
+*.nii.gz
+*.npz
+*.npy
+
+# ---- EC2 deployment banner / basic-auth wrapper (this repo is the local version) ----
+gate.py
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ---- secrets / local only ----
+.env
+.env.*
+*.pem
+*.key
+*credentials*
+
+# ---- os / editor ----
+.DS_Store
+*.swp
+*.bak
+*.bak_*
